@@ -1,0 +1,95 @@
+package com.aditya.ai_knowledge_assistant.service;
+
+import com.aditya.ai_knowledge_assistant.rag.FileLoaderService;
+import com.aditya.ai_knowledge_assistant.rag.VectorStoreItem;
+import org.springframework.stereotype.Service;
+import jakarta.annotation.PostConstruct;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class VectorStoreService {
+
+    private final FileLoaderService fileLoaderService;
+
+    private final EmbeddingService embeddingService;
+
+    private final List<VectorStoreItem> vectorStore =
+            new ArrayList<>();
+
+    public VectorStoreService(
+            FileLoaderService fileLoaderService,
+            EmbeddingService embeddingService) {
+
+        this.fileLoaderService = fileLoaderService;
+        this.embeddingService = embeddingService;
+    }
+    @PostConstruct
+    public void initialize() throws Exception {
+
+        List<String> chunks = fileLoaderService.loadChunks();
+
+
+        for(String chunk : chunks) {
+            List<Double> embedding = embeddingService.getEmbedding(chunk);
+
+            VectorStoreItem  vectorStoreItem = new VectorStoreItem(chunk, embedding);
+            vectorStore.add(vectorStoreItem);
+        }
+
+
+    }
+
+    public String search(String question) throws Exception {
+
+        List<Double> questionEmbedding =
+                embeddingService.getEmbedding(question);
+
+        double bestScore = -1;
+        String bestChunk = "";
+
+        for (VectorStoreItem item : vectorStore) {
+
+            double similarity =
+                    cosineSimilarity(
+                            questionEmbedding,
+                            item.getEmbedding()
+                    );
+
+            if (similarity > bestScore) {
+                bestScore = similarity;
+                bestChunk = item.getChunk();
+            }
+        }
+
+        System.out.println(">>> Best chunk: " + bestChunk);
+        System.out.println(">>> Similarity: " + bestScore);
+
+        return bestChunk;
+    }
+
+    private double cosineSimilarity(
+            List<Double> v1,
+            List<Double> v2) {
+
+        double dotProduct = 0.0;
+        double norm1 = 0.0;
+        double norm2 = 0.0;
+
+        for (int i = 0; i < v1.size(); i++) {
+
+            dotProduct += v1.get(i) * v2.get(i);
+
+            norm1 += Math.pow(v1.get(i), 2);
+
+            norm2 += Math.pow(v2.get(i), 2);
+        }
+
+        return dotProduct /
+                (Math.sqrt(norm1) * Math.sqrt(norm2));
+    }
+    public String testSearch(String question) throws Exception {
+        return search(question);
+    }
+
+}

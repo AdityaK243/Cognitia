@@ -1,0 +1,93 @@
+package com.aditya.ai_knowledge_assistant.service;
+
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.*;
+import org.springframework.stereotype.Service;
+
+import org.springframework.web.client.RestTemplate;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import org.slf4j.Logger;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@Service
+public class AIService {
+
+    private final RestTemplate restTemplate;
+    private final VectorStoreService vectorStoreService;
+
+    public AIService(RestTemplate restTemplate, VectorStoreService vectorStoreService) {
+        this.restTemplate = restTemplate;
+        this.vectorStoreService = vectorStoreService;
+
+    }
+
+    private static final Logger log = LoggerFactory.getLogger(AIService.class);
+
+    @Value("${ollama.url}")
+    private String ollamaUrl;
+
+    @Value("${ollama.model}")
+    private String model;
+
+    public String getAnswer(String question) throws Exception {
+        try {
+            String url = ollamaUrl;
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            String context = vectorStoreService.search(question);
+
+            String fullPrompt = """
+                    You are an AI assistant.
+                    
+                    Use ONLY the provided context to answer the question.
+                    If the answer is not in the context, say "I don't know".
+                    
+                    Context:
+                    %s
+                    
+                    Question:
+                    %s
+                    
+                    Answer:
+                    """.formatted(context, question);
+
+            log.info("FINAL PROMPT: {}", fullPrompt);
+
+            Map<String, Object> requestBody = new HashMap<>();
+            requestBody.put("model", model);
+            requestBody.put("prompt", fullPrompt);
+            requestBody.put("stream", false);
+
+            ObjectMapper mapper = new ObjectMapper();
+            String body = mapper.writeValueAsString(requestBody);
+
+            HttpEntity<String> entity = new HttpEntity<>(body, headers);
+
+            log.info("Calling Ollama API with question: {}", question);
+
+            ResponseEntity<String> response = restTemplate.exchange(
+                    url,
+                    HttpMethod.POST,
+                    entity,
+                    String.class
+            );
+
+            log.info("Received response from Ollama");
+
+            JsonNode jn = mapper.readTree(response.getBody());
+
+            return jn.get("response").asText();
+        } catch (Exception e) {
+            log.error("Error while calling AI service", e);
+            throw new RuntimeException(" AI services Failed");
+        }
+    }
+
+}

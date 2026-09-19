@@ -1,0 +1,15 @@
+RAG stands for Retrieval Augmented Generation.
+
+RAG combines information retrieval with Large Language Models.
+
+RAG helps AI answer questions using external knowledge sources.
+
+Chunking is the process of splitting large documents into smaller pieces.
+
+Embeddings convert text into numerical vectors that represent meaning.
+
+Semantic search retrieves information based on meaning rather than exact keywords.
+
+Cosine similarity is used to measure similarity between embeddings.
+
+Vector databases store embeddings and enable fast semantic search.

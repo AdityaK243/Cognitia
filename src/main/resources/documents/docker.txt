@@ -1,0 +1,9 @@
+Docker is a containerization platform.
+
+Docker packages applications and their dependencies into containers.
+
+Containers ensure applications run consistently across different environments.
+
+Docker images are templates used to create containers.
+
+Docker Compose helps manage multi-container applications.

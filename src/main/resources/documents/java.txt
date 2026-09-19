@@ -1,0 +1,9 @@
+Java is an object-oriented programming language.
+
+Java follows the Write Once Run Anywhere principle.
+
+Java applications run on the Java Virtual Machine (JVM).
+
+Java provides features such as encapsulation, inheritance, polymorphism, and abstraction.
+
+Java is widely used for enterprise applications, web applications, and backend services.

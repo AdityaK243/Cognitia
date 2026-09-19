@@ -1,0 +1,17 @@
+Spring Boot is a Java framework used to build REST APIs and backend applications.
+
+Spring Boot reduces boilerplate code through auto-configuration.
+
+Spring Boot provides embedded servers such as Tomcat.
+
+Dependency Injection is a design pattern used heavily in Spring Framework.
+
+It allows Spring to inject dependencies into classes instead of creating them manually.
+
+Dependency Injection improves loose coupling and testability.
+
+Spring Boot supports rapid development of microservices and enterprise applications.
+
+@RestController is used to create REST endpoints.
+
+@Service is used to define business logic classes.

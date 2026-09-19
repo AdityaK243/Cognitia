@@ -1,0 +1,3 @@
+Java is a programming language.
+RAG helps AI use external knowledge.
+Spring Boot is a Java framework used to build REST APIs and backend applications quickly.
