@@ -2,6 +2,8 @@ package com.aditya.ai_knowledge_assistant.service;
 
 import com.aditya.ai_knowledge_assistant.rag.FileLoaderService;
 import com.aditya.ai_knowledge_assistant.rag.VectorStoreItem;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
@@ -9,6 +11,8 @@ import java.util.List;
 
 @Service
 public class VectorStoreService {
+
+    private static final Logger log = LoggerFactory.getLogger(VectorStoreService.class);
 
     private final FileLoaderService fileLoaderService;
 
@@ -62,8 +66,7 @@ public class VectorStoreService {
             }
         }
 
-        System.out.println(">>> Best chunk: " + bestChunk);
-        System.out.println(">>> Similarity: " + bestScore);
+        log.info("Best match (score={}): {}", bestScore, bestChunk);
 
         return bestChunk;
     }
@@ -87,9 +90,6 @@ public class VectorStoreService {
 
         return dotProduct /
                 (Math.sqrt(norm1) * Math.sqrt(norm2));
-    }
-    public String testSearch(String question) throws Exception {
-        return search(question);
     }
 
 }

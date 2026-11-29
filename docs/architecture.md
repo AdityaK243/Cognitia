@@ -110,8 +110,18 @@ sequenceDiagram
 |---|---|
 | `ollama.url` | `http://localhost:11434/api/generate` |
 | `ollama.model` | `mistral` |
+| `ollama.embedding.url` | `http://localhost:11434/api/embeddings` |
+| `ollama.embedding.model` | `nomic-embed-text` |
 
-The embeddings URL and model (`nomic-embed-text`) are hardcoded in `EmbeddingService`.
+Any property can be overridden at launch, e.g. `java -jar app.jar --ollama.model=llama3`.
+
+## 5.1 Error responses
+
+| Situation | Status | Handled by |
+|---|---|---|
+| Ollama embedding or generation fails | 503 | `AiServiceException` → `GlobalExceptionHandler` |
+| Malformed JSON, wrong method, wrong content type | 400 / 405 / 415 | Spring defaults via `ResponseEntityExceptionHandler` |
+| Any other unexpected error | 500 (details logged, not returned) | `GlobalExceptionHandler` |
 
 ## 6. Observed behaviour (Phase 1 test, 2026-11-29)
 
@@ -134,17 +144,21 @@ lines, but only one is retrieved, so the model fills the gap from its own knowle
 - Chunks do not record their source file, so citations are impossible.
 
 **Robustness**
-- `GlobalExceptionHandler.handleException` has no `@ExceptionHandler` annotation, so it never runs.
-- `AIService` replaces the original exception with a generic message.
 - `RestTemplate` has no timeouts.
 - `cosineSimilarity` does not check vector length mismatches or zero vectors; an empty store returns `""`.
-- `FileLoaderService` uses `Resource.getFile()`, which fails when running from a packaged jar.
 - No request validation (empty questions are sent to Ollama).
 
 **Design**
 - `FileLoaderService` mixes loading and chunking; `AIService` mixes orchestration, prompt building and the Ollama client (Single Responsibility).
 - Services depend on concrete classes rather than interfaces, so the model provider or chunking strategy cannot be swapped without editing them.
-- Full prompts are logged at INFO level.
+
+**Fixed in the Phase 1 cleanup**
+- `GlobalExceptionHandler` had no `@ExceptionHandler`, so it never ran. It now returns 503 for AI failures and 500 for unexpected errors.
+- `AIService` threw away the original exception; it now keeps it as the cause.
+- `FileLoaderService` used `Resource.getFile()`, which fails inside a jar; it now reads via `getInputStream()` (verified by running the jar).
+- Embedding URL and model were hardcoded; they are now in `application.properties`.
+- Full prompts were logged at INFO; now DEBUG. `System.out.println` calls replaced with the logger.
+- Removed unused `testSearch()`, unused imports and the leftover root `data.txt`.
 
 **Operations**
 - Embeddings are recomputed on every startup, one HTTP call per chunk.

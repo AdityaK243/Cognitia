@@ -1,5 +1,6 @@
 package com.aditya.ai_knowledge_assistant.service;
 
+import com.aditya.ai_knowledge_assistant.exception.AiServiceException;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
@@ -34,7 +35,7 @@ public class AIService {
     @Value("${ollama.model}")
     private String model;
 
-    public String getAnswer(String question) throws Exception {
+    public String getAnswer(String question) {
         try {
             String url = ollamaUrl;
 
@@ -58,7 +59,7 @@ public class AIService {
                     Answer:
                     """.formatted(context, question);
 
-            log.info("FINAL PROMPT: {}", fullPrompt);
+            log.debug("FINAL PROMPT: {}", fullPrompt);
 
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("model", model);
@@ -85,8 +86,8 @@ public class AIService {
 
             return jn.get("response").asText();
         } catch (Exception e) {
-            log.error("Error while calling AI service", e);
-            throw new RuntimeException(" AI services Failed");
+            // Keep the original exception as the cause so the real reason is not lost.
+            throw new AiServiceException("Failed to get an answer: " + e.getMessage(), e);
         }
     }
 
