@@ -59,6 +59,8 @@ public class AIService {
                     Answer:
                     """.formatted(context, question);
 
+            // DEBUG, not INFO: the prompt contains document text, which may be private once users
+            // upload their own files. Enable with logging.level...AIService=DEBUG when debugging prompts.
             log.debug("FINAL PROMPT: {}", fullPrompt);
 
             Map<String, Object> requestBody = new HashMap<>();

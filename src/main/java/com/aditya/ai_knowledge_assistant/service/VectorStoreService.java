@@ -66,6 +66,8 @@ public class VectorStoreService {
             }
         }
 
+        // Logged at INFO for now so we can watch retrieval scores while tuning Phase 2
+        // (e.g. to pick a similarity threshold). Move to DEBUG once retrieval is stable.
         log.info("Best match (score={}): {}", bestScore, bestChunk);
 
         return bestChunk;

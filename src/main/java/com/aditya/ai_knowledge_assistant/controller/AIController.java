@@ -18,6 +18,8 @@ public class AIController {
         this.aiService=aiService;
     }
 
+    // No "throws" needed: AIService only throws AiServiceException (unchecked),
+    // and GlobalExceptionHandler turns it into an HTTP 503 response.
     @PostMapping("/ask")
     public AskResponse ask(@RequestBody AskRequest request){
         String ans=aiService.getAnswer(request.getQuestion());

@@ -16,9 +16,13 @@ public class EmbeddingService {
 
     private final RestTemplate restTemplate;
 
+    // Read from application.properties so the URL can change per environment
+    // (e.g. Docker) without recompiling.
     @Value("${ollama.embedding.url}")
     private String embeddingUrl;
 
+    // Must be the same model for documents and questions: vectors from
+    // different models cannot be compared.
     @Value("${ollama.embedding.model}")
     private String embeddingModel;
 
