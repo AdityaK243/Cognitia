@@ -4,6 +4,7 @@ import com.aditya.ai_knowledge_assistant.rag.FileLoaderService;
 import com.aditya.ai_knowledge_assistant.rag.VectorStoreItem;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
@@ -13,6 +14,14 @@ import java.util.List;
 public class VectorStoreService {
 
     private static final Logger log = LoggerFactory.getLogger(VectorStoreService.class);
+
+    // How many top chunks search() returns (see rag.top-k in application.properties).
+    @Value("${rag.top-k}")
+    private int topK;
+
+    // Minimum cosine similarity for a chunk to count as relevant (rag.min-score).
+    @Value("${rag.min-score}")
+    private double minScore;
 
     private final FileLoaderService fileLoaderService;
 
