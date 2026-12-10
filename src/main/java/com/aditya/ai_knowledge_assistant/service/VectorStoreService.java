@@ -82,25 +82,61 @@ public class VectorStoreService {
         return bestChunk;
     }
 
-    private double cosineSimilarity(
-            List<Double> v1,
-            List<Double> v2) {
+//    private double cosineSimilarity(
+//            List<Double> v1,
+//            List<Double> v2) {
+//
+//        double dotProduct = 0.0;
+//        double norm1 = 0.0;
+//        double norm2 = 0.0;
+//
+//        for (int i = 0; i < v1.size(); i++) {
+//
+//            dotProduct += v1.get(i) * v2.get(i);
+//
+//            norm1 += Math.pow(v1.get(i), 2);
+//
+//            norm2 += Math.pow(v2.get(i), 2);
+//        }
+//
+//        return dotProduct /
+//                (Math.sqrt(norm1) * Math.sqrt(norm2));
+//    }
+
+    // Cosine similarity = (A · B) / (|A| × |B|).
+    // Returns a score from -1 to 1: higher means the two texts are closer in meaning.
+    private double cosineSimilarity(List<Double> v1, List<Double> v2) {
+
+        // Vectors of different lengths come from different embedding models (or a broken
+        // response). Their score would be meaningless, so fail loudly instead of guessing.
+        if (v1.size() != v2.size()) {
+            throw new IllegalArgumentException(
+                    "Vector size mismatch: " + v1.size() + " vs " + v2.size());
+        }
 
         double dotProduct = 0.0;
         double norm1 = 0.0;
         double norm2 = 0.0;
 
         for (int i = 0; i < v1.size(); i++) {
+            // Read each value once, instead of calling get(i) three times.
+            double a = v1.get(i);
+            double b = v2.get(i);
 
-            dotProduct += v1.get(i) * v2.get(i);
-
-            norm1 += Math.pow(v1.get(i), 2);
-
-            norm2 += Math.pow(v2.get(i), 2);
+            dotProduct += a * b;
+            // a * a gives the same result as Math.pow(a, 2) but is simpler and faster.
+            norm1 += a * a;
+            norm2 += b * b;
         }
 
-        return dotProduct /
-                (Math.sqrt(norm1) * Math.sqrt(norm2));
+        // An all-zero vector has length 0, and dividing by 0 would give NaN,
+        // which breaks every comparison. Treat it as "not similar to anything".
+        if (norm1 == 0.0 || norm2 == 0.0) {
+            return 0.0;
+        }
+
+        return dotProduct / (Math.sqrt(norm1) * Math.sqrt(norm2));
     }
+
 
 }
