@@ -22,13 +22,21 @@ public class VectorStoreService {
             Comparator.comparingDouble(SimilarityResult::getScore);
     private static final Logger log = LoggerFactory.getLogger(VectorStoreService.class);
 
+//    // How many top chunks search() returns (see rag.top-k in application.properties).
+//    @Value("${rag.top-k}")
+//    private int topK;
+//
+//    // Minimum cosine similarity for a chunk to count as relevant (rag.min-score).
+//    @Value("${rag.min-score}")
+//    private double minScore;
+
     // How many top chunks search() returns (see rag.top-k in application.properties).
-    @Value("${rag.top-k}")
-    private int topK;
+    // Set through the constructor (not @Value on the field), so it can be final
+    // and a unit test can pass its own value without Spring.
+    private final int topK;
 
     // Minimum cosine similarity for a chunk to count as relevant (rag.min-score).
-    @Value("${rag.min-score}")
-    private double minScore;
+    private final double minScore;
 
     private final FileLoaderService fileLoaderService;
 
@@ -37,13 +45,21 @@ public class VectorStoreService {
     private final List<VectorStoreItem> vectorStore =
             new ArrayList<>();
 
+    // Constructor injection: Spring calls this and fills every parameter.
+    // The two services are beans. The two numbers come from application.properties through @Value.
+    // In a unit test we call it ourselves: new VectorStoreService(fakeLoader, fakeEmbeddings, 3, 0.65).
     public VectorStoreService(
             FileLoaderService fileLoaderService,
-            EmbeddingService embeddingService) {
+            EmbeddingService embeddingService,
+            @Value("${rag.top-k}") int topK,
+            @Value("${rag.min-score}") double minScore) {
 
         this.fileLoaderService = fileLoaderService;
         this.embeddingService = embeddingService;
+        this.topK = topK;
+        this.minScore = minScore;
     }
+
     @PostConstruct
     public void initialize() throws Exception {
 
