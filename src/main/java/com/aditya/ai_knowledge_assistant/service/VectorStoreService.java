@@ -9,10 +9,17 @@ import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.List;
+import com.aditya.ai_knowledge_assistant.rag.SimilarityResult;   // the chunk + score pair we return
+import java.util.Comparator;                                       // tells the heap how to order items
+import java.util.PriorityQueue;                                    // Java's min-heap
 
 @Service
 public class VectorStoreService {
 
+    // Orders results by score, lowest first. PriorityQueue uses it to keep the
+    // weakest result on top (a min-heap), and we reverse it for the final best-first list.
+    private static final Comparator<SimilarityResult> BY_SCORE =
+            Comparator.comparingDouble(SimilarityResult::getScore);
     private static final Logger log = LoggerFactory.getLogger(VectorStoreService.class);
 
     // How many top chunks search() returns (see rag.top-k in application.properties).
@@ -53,34 +60,34 @@ public class VectorStoreService {
 
     }
 
-    public String search(String question) throws Exception {
-
-        List<Double> questionEmbedding =
-                embeddingService.getEmbedding(question);
-
-        double bestScore = -1;
-        String bestChunk = "";
-
-        for (VectorStoreItem item : vectorStore) {
-
-            double similarity =
-                    cosineSimilarity(
-                            questionEmbedding,
-                            item.getEmbedding()
-                    );
-
-            if (similarity > bestScore) {
-                bestScore = similarity;
-                bestChunk = item.getChunk();
-            }
-        }
-
-        // Logged at INFO for now so we can watch retrieval scores while tuning Phase 2
-        // (e.g. to pick a similarity threshold). Move to DEBUG once retrieval is stable.
-        log.info("Best match (score={}): {}", bestScore, bestChunk);
-
-        return bestChunk;
-    }
+//    public String search(String question) throws Exception {
+//
+//        List<Double> questionEmbedding =
+//                embeddingService.getEmbedding(question);
+//
+//        double bestScore = -1;
+//        String bestChunk = "";
+//
+//        for (VectorStoreItem item : vectorStore) {
+//
+//            double similarity =
+//                    cosineSimilarity(
+//                            questionEmbedding,
+//                            item.getEmbedding()
+//                    );
+//
+//            if (similarity > bestScore) {
+//                bestScore = similarity;
+//                bestChunk = item.getChunk();
+//            }
+//        }
+//
+//        // Logged at INFO for now so we can watch retrieval scores while tuning Phase 2
+//        // (e.g. to pick a similarity threshold). Move to DEBUG once retrieval is stable.
+//        log.info("Best match (score={}): {}", bestScore, bestChunk);
+//
+//        return bestChunk;
+//    }
 
 //    private double cosineSimilarity(
 //            List<Double> v1,
@@ -102,6 +109,55 @@ public class VectorStoreService {
 //        return dotProduct /
 //                (Math.sqrt(norm1) * Math.sqrt(norm2));
 //    }
+
+
+    // Returns the top-K chunks most similar to the question, best first.
+    // Chunks scoring below minScore are left out, so the list can be EMPTY,
+    // which means "nothing in our documents is relevant".
+    // Changed from returning one String (only the single best chunk).
+    public List<SimilarityResult> search(String question) throws Exception {
+
+        List<Double> questionEmbedding = embeddingService.getEmbedding(question);
+
+        // Min-heap holding at most topK results. peek() always gives the WEAKEST one we kept,
+        // which is the score a new chunk has to beat. Memory stays O(K), not O(N).
+        PriorityQueue<SimilarityResult> heap = new PriorityQueue<>(BY_SCORE);
+
+        for (VectorStoreItem item : vectorStore) {
+
+            double score = cosineSimilarity(questionEmbedding, item.getEmbedding());
+
+            // Rule 1: below the threshold means not relevant, so never keep it.
+            if (score < minScore) {
+                continue;
+            }
+
+            if (heap.size() < topK) {
+                // Rule 2: the heap isn't full yet, so keep it.
+                heap.offer(new SimilarityResult(item.getChunk(), score));
+            } else if (score > heap.peek().getScore()) {
+                // Rule 3: full, but this beats our weakest. Remove the weakest and add this one.
+                heap.poll();
+                heap.offer(new SimilarityResult(item.getChunk(), score));
+            }
+            // Otherwise: not better than any of our K, so skip it.
+        }
+
+        // The heap only guarantees "smallest on top", not full order.
+        // Copy the K items out and sort them best-first (cheap, since K is small).
+        List<SimilarityResult> results = new ArrayList<>(heap);
+        results.sort(BY_SCORE.reversed());
+
+        // INFO while tuning Phase 2, so we can see which chunks were picked and their scores.
+        if (results.isEmpty()) {
+            log.info("No chunk scored above {} for: {}", minScore, question);
+        }
+        for (SimilarityResult r : results) {
+            log.info("Match (score={}): {}", r.getScore(), r.getChunk());
+        }
+
+        return results;
+    }
 
     // Cosine similarity = (A · B) / (|A| × |B|).
     // Returns a score from -1 to 1: higher means the two texts are closer in meaning.

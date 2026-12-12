@@ -1,6 +1,7 @@
 package com.aditya.ai_knowledge_assistant.service;
 
 import com.aditya.ai_knowledge_assistant.exception.AiServiceException;
+import com.aditya.ai_knowledge_assistant.rag.SimilarityResult;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
@@ -13,6 +14,7 @@ import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -42,7 +44,26 @@ public class AIService {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
 
-            String context = vectorStoreService.search(question);
+            //String context = vectorStoreService.search(question);
+            // search() now returns the top-K relevant chunks (best first), not one String.
+            List<SimilarityResult> results = vectorStoreService.search(question);
+
+            // Nothing passed the similarity threshold, so our documents can't answer this.
+            // Answer directly and skip the Ollama call: faster, and the model can't make things up.
+            if (results.isEmpty()) {
+                log.info("No relevant context found, skipping the model call");
+                return "I don't know";
+            }
+
+            // Number each chunk: [1] ..., [2] ...
+            // This makes the context easy to read in the logs and lets us show sources later.
+            StringBuilder contextBuilder = new StringBuilder();
+            for (int i = 0; i < results.size(); i++) {
+                contextBuilder.append("[").append(i + 1).append("] ")
+                        .append(results.get(i).getChunk())
+                        .append("\n");
+            }
+            String context = contextBuilder.toString();
 
             String fullPrompt = """
                     You are an AI assistant.
