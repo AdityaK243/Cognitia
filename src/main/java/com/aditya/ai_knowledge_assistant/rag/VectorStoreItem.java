@@ -4,15 +4,16 @@ import java.util.List;
 
 public class VectorStoreItem {
 
-    private final  String chunk;
-    private  final List<Double> embedding;
+    // The chunk with its source metadata (was String: text only).
+    private final DocumentChunk chunk;
+    private final List<Double> embedding;
 
-    public VectorStoreItem(String chunk,List<Double> embedding){
-        this.chunk=chunk;
-        this.embedding=embedding;
+    public VectorStoreItem(DocumentChunk chunk, List<Double> embedding) {
+        this.chunk = chunk;
+        this.embedding = embedding;
     }
 
-    public String getChunk() {
+    public DocumentChunk getChunk() {
         return chunk;
     }
 

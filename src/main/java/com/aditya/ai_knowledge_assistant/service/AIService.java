@@ -37,7 +37,8 @@ public class AIService {
     @Value("${ollama.model}")
     private String model;
 
-    public String getAnswer(String question) {
+    // Returns the answer AND its sources (was String: answer only).
+    public AnswerResult getAnswer(String question) {
         try {
             String url = ollamaUrl;
 
@@ -52,7 +53,8 @@ public class AIService {
             // Answer directly and skip the Ollama call: faster, and the model can't make things up.
             if (results.isEmpty()) {
                 log.info("No relevant context found, skipping the model call");
-                return "I don't know";
+                // No sources: the controller turns this into matched = false.
+                return new AnswerResult("I don't know", List.of());
             }
 
             // Number each chunk: [1] ..., [2] ...
@@ -60,7 +62,7 @@ public class AIService {
             StringBuilder contextBuilder = new StringBuilder();
             for (int i = 0; i < results.size(); i++) {
                 contextBuilder.append("[").append(i + 1).append("] ")
-                        .append(results.get(i).getChunk())
+                        .append(results.get(i).getChunk().text())
                         .append("\n");
             }
             String context = contextBuilder.toString();
@@ -70,6 +72,7 @@ public class AIService {
                     
                     Use ONLY the provided context to answer the question.
                     If the answer is not in the context, say "I don't know".
+                    After each sentence, cite the context lines you used, like [1] or [2][3].
                     
                     Context:
                     %s
@@ -107,7 +110,8 @@ public class AIService {
 
             JsonNode jn = mapper.readTree(response.getBody());
 
-            return jn.get("response").asText();
+            // Return the sources too, so the UI can show where the answer came from.
+            return new AnswerResult(jn.get("response").asText(), results);
         } catch (Exception e) {
             // Keep the original exception as the cause so the real reason is not lost.
             throw new AiServiceException("Failed to get an answer: " + e.getMessage(), e);

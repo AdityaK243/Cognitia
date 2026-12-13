@@ -1,10 +1,12 @@
 package com.aditya.ai_knowledge_assistant.service;
 
+import com.aditya.ai_knowledge_assistant.rag.DocumentChunk;
 import com.aditya.ai_knowledge_assistant.rag.FileLoaderService;
 import com.aditya.ai_knowledge_assistant.rag.SimilarityResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;   // readable checks: assertThat(x).isEqualTo(y)
@@ -38,7 +40,13 @@ class VectorStoreServiceTest {
     // Builds a store holding the given chunks. Called with our own topK and minScore,
     // which is only possible because of constructor injection.
     private VectorStoreService createStore(int topK, double minScore, List<String> chunks) throws Exception {
-        when(fileLoader.loadChunks()).thenReturn(chunks);
+        // Wrap each name as a chunk from a fake file; line = position + 1.
+        // The text is still the name, so the embedding stubs in setUp() keep working.
+        List<DocumentChunk> docChunks = new ArrayList<>();
+        for (int i = 0; i < chunks.size(); i++) {
+            docChunks.add(new DocumentChunk(chunks.get(i), "test.txt", i + 1));
+        }
+        when(fileLoader.loadChunks()).thenReturn(docChunks);
         VectorStoreService store = new VectorStoreService(fileLoader, embeddings, topK, minScore);
         store.initialize();   // no Spring here, so we call the @PostConstruct method ourselves
         return store;
@@ -54,7 +62,7 @@ class VectorStoreServiceTest {
         List<SimilarityResult> results = store.search("question");
 
         // Only K = 3 results, the three highest, best first.
-        assertThat(results).extracting(SimilarityResult::getChunk)
+        assertThat(results).extracting(r -> r.getChunk().text())
                 .containsExactly("exact", "close", "medium");
     }
 
@@ -68,7 +76,7 @@ class VectorStoreServiceTest {
 
         // 4 chunks pass 0.65. "unrelated" (0.00) must be gone.
         assertThat(results).hasSize(4);
-        assertThat(results).extracting(SimilarityResult::getChunk)
+        assertThat(results).extracting(r -> r.getChunk().text())
                 .doesNotContain("unrelated");
         // Every score kept is at or above the threshold.
         assertThat(results).allSatisfy(r -> assertThat(r.getScore()).isGreaterThanOrEqualTo(0.65));
@@ -83,5 +91,19 @@ class VectorStoreServiceTest {
 
         // Empty means "no relevant context", and AIService answers "I don't know" without calling Ollama.
         assertThat(results).isEmpty();
+    }
+
+    @Test
+    void keepsFileAndLineOfEachChunk() throws Exception {
+        // "exact" is 4th in the list, so createStore gives it line 4.
+        VectorStoreService store = createStore(3, 0.65,
+                List.of("weak", "medium", "unrelated", "exact", "close"));
+
+        SimilarityResult best = store.search("question").get(0);
+
+        // The best match must still know where it came from.
+        assertThat(best.getChunk().text()).isEqualTo("exact");
+        assertThat(best.getChunk().file()).isEqualTo("test.txt");
+        assertThat(best.getChunk().line()).isEqualTo(4);
     }
 }

@@ -1,5 +1,6 @@
 package com.aditya.ai_knowledge_assistant.service;
 
+import com.aditya.ai_knowledge_assistant.rag.DocumentChunk;
 import com.aditya.ai_knowledge_assistant.rag.FileLoaderService;
 import com.aditya.ai_knowledge_assistant.rag.VectorStoreItem;
 import org.slf4j.Logger;
@@ -63,11 +64,13 @@ public class VectorStoreService {
     @PostConstruct
     public void initialize() throws Exception {
 
-        List<String> chunks = fileLoaderService.loadChunks();
+        // Chunks now carry their source file and line (was List<String>).
+        List<DocumentChunk> chunks = fileLoaderService.loadChunks();
 
 
-        for(String chunk : chunks) {
-            List<Double> embedding = embeddingService.getEmbedding(chunk);
+        for(DocumentChunk chunk : chunks) {
+            // Embed only the text; file and line are metadata, not meaning.
+            List<Double> embedding = embeddingService.getEmbedding(chunk.text());
 
             VectorStoreItem  vectorStoreItem = new VectorStoreItem(chunk, embedding);
             vectorStore.add(vectorStoreItem);
@@ -169,7 +172,9 @@ public class VectorStoreService {
             log.info("No chunk scored above {} for: {}", minScore, question);
         }
         for (SimilarityResult r : results) {
-            log.info("Match (score={}): {}", r.getScore(), r.getChunk());
+            // Log file and line too, now that each chunk knows where it came from.
+            log.info("Match (score={}): {} line {}: {}", r.getScore(),
+                    r.getChunk().file(), r.getChunk().line(), r.getChunk().text());
         }
 
         return results;
