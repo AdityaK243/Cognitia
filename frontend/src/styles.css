@@ -1,0 +1,98 @@
+/*
+ * Global styles for Cognitia.
+ *
+ * Theme: every color is a CSS custom property (a "variable") defined once here.
+ * Components only use var(--name), never a raw hex value, so switching theme is
+ * just swapping the class on <html> (see ThemeService). Values come from
+ * docs/ui-design.md, section 6.
+ */
+
+/* Light theme (the default). */
+:root,
+:root.theme-light {
+  --bg: #ffffff;              /* page background */
+  --surface: #f6f6f3;         /* rail, inputs, cards that sit on the page */
+  --border: rgba(0, 0, 0, 0.1);
+  --border-strong: rgba(0, 0, 0, 0.2);
+  --text: #1f1f1e;            /* main text */
+  --text-2: #5f5e5a;          /* secondary text */
+  --muted: #888780;           /* captions, line numbers */
+  --accent: #0f6e56;          /* teal: links, citation text, icons */
+  --accent-tint: #e1f5ee;     /* teal wash: chips, selection */
+  --hit: #1d9e75;             /* matched dots, score bars */
+  --dot: #c9c7be;             /* unmatched dots */
+  --danger: #a32d2d;
+  --danger-tint: #fcebeb;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  /* Serif is used only for answer text: "what Cognitia says" vs the app's controls. */
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --radius: 8px;
+
+  color-scheme: light;        /* native form controls and scrollbars follow the theme */
+}
+
+/* Dark theme: the same variable names, different values. */
+:root.theme-dark {
+  --bg: #0f1517;
+  --surface: #172022;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --text: #ecebe6;
+  --text-2: #b4b2a9;
+  --muted: #888780;
+  --accent: #5dcaa5;
+  --accent-tint: #0b3d33;
+  --hit: #5dcaa5;
+  --dot: #3a403f;
+  --danger: #f09595;
+  --danger-tint: #501313;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;     /* width includes padding and border: easier layouts */
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Visible keyboard focus everywhere, in the accent color. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Hidden visually but still read by screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

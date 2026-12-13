@@ -1,0 +1,117 @@
+/* The shell fills the window: top bar on top, the page takes the rest. */
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.brand span {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+/* Question bar: grows to fill the space between logo and nav. */
+.ask {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.ask:focus-within {
+  border-color: var(--accent);
+}
+
+.ask-icon {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.ask input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  padding: 6px 0;
+}
+
+.ask input::placeholder {
+  color: var(--muted);
+}
+
+.ask-button {
+  border: none;
+  border-radius: 6px;
+  padding: 6px 14px;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 500;
+}
+
+.ask-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  text-decoration: none;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+
+.nav a:hover,
+.nav a.active {
+  color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+}
+
+.icon-button:hover {
+  color: var(--accent);
+  border-color: var(--border-strong);
+}
+
+/* min-height: 0 lets the page shrink, so its columns scroll instead of the whole window. */
+.page {
+  flex: 1;
+  min-height: 0;
+}
