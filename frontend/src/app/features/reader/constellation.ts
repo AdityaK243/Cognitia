@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ReaderStore } from '../../core/reader.store';
 import { MIN_SCORE } from '../../core/app-settings';
 import { Source } from '../../core/models';
+import { lineLabel } from '../../core/format';
 
 /** A source placed on the map. */
 interface Dot {
@@ -62,7 +63,7 @@ const SCALE = RING_RADIUS / (1 - MIN_SCORE);
             (click)="store.selectSource(dot.source.id)"
           >
             <!-- The native tooltip shows the chunk on hover. -->
-            <title>{{ dot.source.file }}, line {{ dot.source.line }}: {{ dot.source.text }}</title>
+            <title>{{ dot.source.file }}, {{ lineLabel(dot.source) }}: {{ dot.source.text }}</title>
             <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="14" class="hit-area" />
             <circle [attr.cx]="dot.x" [attr.cy]="dot.y" class="chunk"
                     [attr.r]="dot.source.id === store.selectedSourceId() ? 9 : 6" />
@@ -169,6 +170,7 @@ const SCALE = RING_RADIUS / (1 - MIN_SCORE);
 })
 export class Constellation {
   protected readonly store = inject(ReaderStore);
+  protected readonly lineLabel = lineLabel; // so the template can call it
 
   // Constants exposed to the template.
   protected readonly width = WIDTH;

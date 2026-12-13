@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { ReaderStore } from '../../core/reader.store';
 import { Source } from '../../core/models';
+import { lineLabel } from '../../core/format';
 
 /** A piece of answer text: plain text, or a citation chip like [2]. */
 type Segment = { kind: 'text'; text: string } | { kind: 'cite'; source: Source };
@@ -86,7 +87,7 @@ type Segment = { kind: 'text'; text: string } | { kind: 'cite'; source: Source }
                     (click)="store.selectSource(source.id)"
                   >
                     <span class="source-head">
-                      <span><b>[{{ source.id }}]</b> {{ source.file }} · line {{ source.line }}</span>
+                      <span><b>[{{ source.id }}]</b> {{ source.file }} · {{ lineLabel(source) }}</span>
                       <span class="score">{{ source.score.toFixed(2) }}</span>
                     </span>
                     <!-- Score bar: width = score as a percentage. -->
@@ -301,6 +302,7 @@ type Segment = { kind: 'text'; text: string } | { kind: 'cite'; source: Source }
 })
 export class Answer {
   protected readonly store = inject(ReaderStore);
+  protected readonly lineLabel = lineLabel; // so the template can call it
 
   /** Example questions that match the current sample documents. */
   protected readonly examples = [

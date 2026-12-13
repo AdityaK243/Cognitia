@@ -172,9 +172,9 @@ public class VectorStoreService {
             log.info("No chunk scored above {} for: {}", minScore, question);
         }
         for (SimilarityResult r : results) {
-            // Log file and line too, now that each chunk knows where it came from.
-            log.info("Match (score={}): {} line {}: {}", r.getScore(),
-                    r.getChunk().file(), r.getChunk().line(), r.getChunk().text());
+            // Log file and line range too, now that each chunk knows where it came from.
+            log.info("Match (score={}): {} lines {}-{}: {}", r.getScore(), r.getChunk().file(),
+                    r.getChunk().startLine(), r.getChunk().endLine(), r.getChunk().text());
         }
 
         return results;

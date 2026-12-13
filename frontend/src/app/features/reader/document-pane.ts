@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { ReaderStore } from '../../core/reader.store';
 import { Source } from '../../core/models';
+import { lineRange } from '../../core/format';
 
 /** Sources grouped under the file they came from. */
 interface FileGroup {
@@ -8,7 +9,7 @@ interface FileGroup {
   sources: Source[]; // sorted by line number, like reading the file top to bottom
 }
 
-// Right pane, "Document" view: the cited passages, shown as lines of their files,
+// Right pane, "Document" view: the cited passages (each chunk can span several lines),
 // with the selected citation highlighted.
 //
 // For now it shows only the cited lines, because the backend has no endpoint
@@ -47,7 +48,7 @@ interface FileGroup {
               (focus)="store.selectSource(source.id)"
               (click)="store.selectSource(source.id)"
             >
-              <span class="num">{{ source.line }}</span>
+              <span class="num">{{ lineRange(source) }}</span>
               <span class="text">{{ source.text }}</span>
               <span class="tag">[{{ source.id }}]</span>
             </button>
@@ -109,7 +110,7 @@ interface FileGroup {
       font-family: var(--font-mono);
       font-size: 11px;
       color: var(--muted);
-      min-width: 22px;
+      min-width: 40px; /* room for a range like "11–17" */
       text-align: right;
       flex-shrink: 0;
     }
@@ -133,6 +134,7 @@ interface FileGroup {
 })
 export class DocumentPane {
   protected readonly store = inject(ReaderStore);
+  protected readonly lineRange = lineRange; // so the template can call it
 
   protected readonly groups = computed<FileGroup[]>(() => {
     const sources = this.store.selected()?.sources ?? [];

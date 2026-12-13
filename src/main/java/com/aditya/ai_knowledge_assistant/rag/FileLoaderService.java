@@ -11,12 +11,22 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+// Reads the documents and turns them into chunks.
+// Its own job is READING files; HOW a file is cut into chunks is delegated to a Chunker
+// (Single Responsibility). Before chunking, every non-empty line was one chunk.
 @Service
 public class FileLoaderService {
 
     private static final Logger log = LoggerFactory.getLogger(FileLoaderService.class);
 
-    // Returns chunks WITH their source file and line (was List<String>: text only).
+    private final Chunker chunker;
+
+    // Spring injects the Chunker bean (today: SentenceWindowChunker, the only implementation).
+    public FileLoaderService(Chunker chunker) {
+        this.chunker = chunker;
+    }
+
+    // Returns chunks WITH their source file and line range.
     public List<DocumentChunk> loadChunks() throws Exception {
         List<DocumentChunk> chunks = new ArrayList<>();
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
@@ -31,21 +41,12 @@ public class FileLoaderService {
                 content = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             }
 
-            // \R matches any line break (\n, \r\n), so Windows-edited files split correctly.
-            String[] lines = content.split("\\R");
-            // An index-based loop (instead of for-each) so we know each line's position.
-            for (int i = 0; i < lines.length; i++) {
-
-                String text = lines[i].trim();
-
-                if (!text.isEmpty()) {
-                    // i is 0-based; editors count lines from 1. Blank lines still count,
-                    // so this number matches what you see when you open the file.
-                    int lineNumber = i + 1;
-                    log.debug("Loaded chunk from {} line {}: {}", resource.getFilename(), lineNumber, text);
-                    chunks.add(new DocumentChunk(text, resource.getFilename(), lineNumber));
-                }
+            List<DocumentChunk> fileChunks = chunker.chunk(resource.getFilename(), content);
+            for (DocumentChunk chunk : fileChunks) {
+                log.debug("Chunk from {} lines {}-{}: {}",
+                        chunk.file(), chunk.startLine(), chunk.endLine(), chunk.text());
             }
+            chunks.addAll(fileChunks);
         }
 
         log.info("Loaded {} chunks from {} documents", chunks.size(), resources.length);

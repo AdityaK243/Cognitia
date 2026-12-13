@@ -37,7 +37,8 @@ public class AIController {
         for (int i = 0; i < result.sources().size(); i++) {
             SimilarityResult r = result.sources().get(i);
             DocumentChunk chunk = r.getChunk();
-            sources.add(new SourceDto(i + 1, chunk.file(), chunk.line(), chunk.text(), r.getScore()));
+            sources.add(new SourceDto(i + 1, chunk.file(), chunk.startLine(), chunk.endLine(),
+                    chunk.text(), r.getScore()));
         }
 
         // matched = at least one chunk passed the threshold.

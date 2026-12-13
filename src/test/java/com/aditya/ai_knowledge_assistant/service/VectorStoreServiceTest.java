@@ -40,11 +40,11 @@ class VectorStoreServiceTest {
     // Builds a store holding the given chunks. Called with our own topK and minScore,
     // which is only possible because of constructor injection.
     private VectorStoreService createStore(int topK, double minScore, List<String> chunks) throws Exception {
-        // Wrap each name as a chunk from a fake file; line = position + 1.
+        // Wrap each name as a chunk from a fake file; start and end line = position + 1.
         // The text is still the name, so the embedding stubs in setUp() keep working.
         List<DocumentChunk> docChunks = new ArrayList<>();
         for (int i = 0; i < chunks.size(); i++) {
-            docChunks.add(new DocumentChunk(chunks.get(i), "test.txt", i + 1));
+            docChunks.add(new DocumentChunk(chunks.get(i), "test.txt", i + 1, i + 1)); // one-line chunks
         }
         when(fileLoader.loadChunks()).thenReturn(docChunks);
         VectorStoreService store = new VectorStoreService(fileLoader, embeddings, topK, minScore);
@@ -104,6 +104,7 @@ class VectorStoreServiceTest {
         // The best match must still know where it came from.
         assertThat(best.getChunk().text()).isEqualTo("exact");
         assertThat(best.getChunk().file()).isEqualTo("test.txt");
-        assertThat(best.getChunk().line()).isEqualTo(4);
+        assertThat(best.getChunk().startLine()).isEqualTo(4);
+        assertThat(best.getChunk().endLine()).isEqualTo(4);
     }
 }
