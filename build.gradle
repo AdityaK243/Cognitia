@@ -40,5 +40,25 @@ dependencies {
 }
 
 tasks.named('test') {
-	useJUnitPlatform()
+	useJUnitPlatform {
+		// The retrieval eval needs Ollama and is slow, so normal test runs skip it.
+		excludeTags 'eval'
+	}
+}
+
+// ./gradlew eval  ->  runs only the retrieval eval (tests tagged "eval"). Needs Ollama running.
+// Report: printed to the console and written to build/reports/eval/retrieval.md
+tasks.register('eval', Test) {
+	description = 'Runs the retrieval eval set against real embeddings (needs Ollama).'
+	group = 'verification'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform {
+		includeTags 'eval'
+	}
+	testLogging {
+		showStandardStreams = true // show the report in the console
+	}
+	// Always run: the result depends on the documents and the model, not only on code changes.
+	outputs.upToDateWhen { false }
 }

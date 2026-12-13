@@ -1,0 +1,46 @@
+{
+  "description": "Retrieval eval set. Each question lists where its answer is written (file + line). A retrieved chunk is relevant if it comes from that file and its line range covers the line. An empty 'expect' means the documents can't answer it: nothing should be retrieved. Line numbers refer to src/main/resources/documents.",
+  "questions": [
+    { "question": "What is Docker?",
+      "expect": [ { "file": "docker.txt", "line": 1 } ] },
+    { "question": "How do containers help applications?",
+      "expect": [ { "file": "docker.txt", "line": 5 } ] },
+    { "question": "What tool manages applications made of several containers?",
+      "expect": [ { "file": "docker.txt", "line": 9 } ] },
+
+    { "question": "What does Write Once Run Anywhere mean for Java?",
+      "expect": [ { "file": "java.txt", "line": 3 } ] },
+    { "question": "Where do Java applications run?",
+      "expect": [ { "file": "java.txt", "line": 5 } ] },
+    { "question": "What object-oriented features does Java have?",
+      "expect": [ { "file": "java.txt", "line": 7 } ] },
+
+    { "question": "What does RAG stand for?",
+      "expect": [ { "file": "rag.txt", "line": 1 } ] },
+    { "question": "Why split large documents into smaller pieces?",
+      "expect": [ { "file": "rag.txt", "line": 7 } ] },
+    { "question": "How is text turned into numbers that capture meaning?",
+      "expect": [ { "file": "rag.txt", "line": 9 } ] },
+    { "question": "How do you measure how similar two embeddings are?",
+      "expect": [ { "file": "rag.txt", "line": 13 } ] },
+    { "question": "Where are embeddings stored for fast search?",
+      "expect": [ { "file": "rag.txt", "line": 15 } ] },
+
+    { "question": "How does Dependency Injection work in Spring?",
+      "expect": [ { "file": "spring.txt", "line": 7 },
+                  { "file": "spring.txt", "line": 9 },
+                  { "file": "spring.txt", "line": 11 } ] },
+    { "question": "How does Spring Boot reduce boilerplate code?",
+      "expect": [ { "file": "spring.txt", "line": 3 } ] },
+    { "question": "Which embedded server comes with Spring Boot?",
+      "expect": [ { "file": "spring.txt", "line": 5 } ] },
+    { "question": "What is the @Service annotation used for?",
+      "expect": [ { "file": "spring.txt", "line": 17 } ] },
+
+    { "question": "What is Kubernetes?", "expect": [] },
+    { "question": "How does garbage collection work in Python?", "expect": [] },
+    { "question": "What is React used for?", "expect": [] },
+    { "question": "How do I cook pasta?", "expect": [] },
+    { "question": "Who won the 2022 FIFA World Cup?", "expect": [] }
+  ]
+}

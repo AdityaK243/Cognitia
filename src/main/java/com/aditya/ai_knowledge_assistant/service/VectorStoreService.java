@@ -180,6 +180,23 @@ public class VectorStoreService {
         return results;
     }
 
+    // Scores EVERY chunk against the question and returns them all, best first.
+    // No Top-K and no threshold: used by the retrieval eval, which replays different
+    // thresholds on the same scores. Normal question answering uses search() instead.
+    // Cost: O(N log N) for the sort, fine for an offline measurement.
+    public List<SimilarityResult> rankAll(String question) throws Exception {
+
+        List<Double> questionEmbedding = embeddingService.getEmbedding(question);
+
+        List<SimilarityResult> results = new ArrayList<>();
+        for (VectorStoreItem item : vectorStore) {
+            double score = cosineSimilarity(questionEmbedding, item.getEmbedding());
+            results.add(new SimilarityResult(item.getChunk(), score));
+        }
+        results.sort(BY_SCORE.reversed());
+        return results;
+    }
+
     // Cosine similarity = (A · B) / (|A| × |B|).
     // Returns a score from -1 to 1: higher means the two texts are closer in meaning.
     private double cosineSimilarity(List<Double> v1, List<Double> v2) {
